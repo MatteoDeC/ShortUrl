@@ -1,0 +1,113 @@
+# WARNING - before applying these manifests to a real cluster:
+#   1. Replace every placeholder value in the "shorturl-secrets" Secret below (connection-string,
+#      admin-api-key) using your cluster's secret management (kubectl create secret, Sealed
+#      Secrets, an external secrets operator, etc.). NEVER commit real secret values here or to git.
+#   2. Choose a storage provider deliberately - see the "database-provider" comment in the
+#      ConfigMap below. The default (empty = in-memory) loses all data on every pod restart and
+#      is not suitable for a real deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorturl-api
+  labels:
+    app: shorturl-api
+spec:
+  # NOTE: with 2+ replicas you MUST use a client/server database (SqlServer, MySql, PostgreSql).
+  # SQLite is a single-file, single-writer database - it does not support multiple pods reliably.
+  # If you want SQLite anyway, set replicas to 1 and add a PersistentVolumeClaim + volumeMount for
+  # the data file so it survives pod restarts/rescheduling.
+  replicas: 2
+  selector:
+    matchLabels:
+      app: shorturl-api
+  template:
+    metadata:
+      labels:
+        app: shorturl-api
+    spec:
+      containers:
+        - name: shorturl-api
+          image: shorturl:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            - name: UrlShortener__BaseUrl
+              valueFrom:
+                configMapKeyRef:
+                  name: shorturl-config
+                  key: base-url
+            - name: Database__Provider
+              valueFrom:
+                configMapKeyRef:
+                  name: shorturl-config
+                  key: database-provider
+            - name: Database__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: shorturl-secrets
+                  key: connection-string
+            - name: AdminApi__Enabled
+              valueFrom:
+                configMapKeyRef:
+                  name: shorturl-config
+                  key: admin-api-enabled
+            - name: AdminApi__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: shorturl-secrets
+                  key: admin-api-key
+            - name: Metrics__RequireApiKey
+              valueFrom:
+                configMapKeyRef:
+                  name: shorturl-config
+                  key: metrics-require-api-key
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shorturl-config
+data:
+  base-url: "https://shorturl.example.com"
+  # Storage provider - pick ONE deliberately, do not leave this empty in a real deployment:
+  #   ""            in-memory, ephemeral - data lost on every restart; dev/demo only
+  #   "Sqlite"      file-based - fine for a single replica (replicas: 1) with a PVC-backed volume
+  #   "SqlServer"   client/server DB - required for replicas > 1
+  #   "MySql"       client/server DB - required for replicas > 1
+  #   "PostgreSql"  client/server DB - required for replicas > 1
+  database-provider: ""
+  admin-api-enabled: "false"
+  # Set to "true" once AdminApi is enabled/configured, to also require the API key on /metrics.
+  metrics-require-api-key: "false"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: shorturl-secrets
+type: Opaque
+stringData:
+  # REPLACE before applying - never commit real values to git.
+  connection-string: ""
+  admin-api-key: ""

@@ -1,0 +1,13 @@
+global using System.Diagnostics.CodeAnalysis;
+global using Carter;
+global using FluentValidation;
+global using MediatR;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.Extensions.Options;
+global using Serilog;
+global using ShortUrl.Contracts.Requests;
+global using ShortUrl.Contracts.Responses;
+global using ShortUrl.Core.Interfaces;
+global using ShortUrl.Api.Extensions;
+global using ShortUrl.Core.Extensions;
+global using ShortUrl.Infrastructure.Extensions;

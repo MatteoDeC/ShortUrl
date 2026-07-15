@@ -1,0 +1,52 @@
+services:
+  shorturl-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+    image: shorturl:latest
+    container_name: shorturl-api
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      # Replace with your real public domain before going live (used to build shortUrl values)
+      - UrlShortener__BaseUrl=http://localhost:8080
+      - Serilog__MinimumLevel__Default=Information
+      - RateLimiting__Enabled=true
+      - RateLimiting__PermitLimit=10
+      - Caching__Enabled=true
+      - BackgroundServices__ExpirationCleanup__Enabled=true
+      # Persistent storage: SQLite by default (single-container friendly, zero external dependencies).
+      # Switch to SqlServer/MySql/PostgreSql for multi-instance deployments - see docs/DEPLOYMENT.md.
+      - Database__Provider=Sqlite
+      - Database__ConnectionString=Data Source=/app/data/shorturl.db
+      # Restrict CORS to your real frontend origin(s) in production; wildcard/localhost defaults are dev-only.
+      - Cors__AllowedOrigins__0=http://localhost:3000
+    volumes:
+      - ../logs:/app/logs:rw
+      - ../data:/app/data:rw
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - shorturl-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+networks:
+  shorturl-network:
+    driver: bridge
+    name: shorturl-network

@@ -1,0 +1,10 @@
+global using Xunit;
+global using FluentAssertions;
+global using NSubstitute;
+global using Bogus;
+global using Microsoft.Extensions.Logging;
+global using Microsoft.Extensions.Options;
+global using ShortUrl.Core.Entities;
+global using ShortUrl.Core.Interfaces;
+global using ShortUrl.Contracts.Requests;
+global using ShortUrl.Contracts.Responses;

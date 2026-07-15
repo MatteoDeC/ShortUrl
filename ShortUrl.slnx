@@ -1,0 +1,17 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/ShortUrl.Api/ShortUrl.Api.csproj" />
+    <Project Path="src/ShortUrl.Contracts/ShortUrl.Contracts.csproj" />
+    <Project Path="src/ShortUrl.Core/ShortUrl.Core.csproj" />
+    <Project Path="src/ShortUrl.Infrastructure/ShortUrl.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShortUrl.IntegrationTests/ShortUrl.IntegrationTests.csproj" />
+    <Project Path="tests/ShortUrl.UnitTests/ShortUrl.UnitTests.csproj" />
+  </Folder>
+</Solution>
